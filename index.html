@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#085b48">
+  <title>Kanji Express · Nagoya University Linear Algebra I</title>
+  <meta name="description" content="Ride with Kuma-sensei from Nagoya to campus. Practice Japanese words, kanji and readings from Linear Algebra I at Nagoya University.">
+  <link rel="icon" href="assets/train.svg">
+  <link rel="preload" as="image" href="assets/nagoya.webp">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/nunito.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/japanese.woff2">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <div class="scene" aria-hidden="true"></div>
+  <header>
+    <div class="bar">
+      <a class="identity" href="#practice">
+        <img src="assets/train.svg" width="48" height="52" alt="">
+        <div>Kanji Express<span>Nagoya University <wbr>· Linear Algebra I</span></div>
+      </a>
+      <nav aria-label="Main"></nav>
+      <div class="account"></div>
+    </div>
+  </header>
+  <main id="main"></main>
+  <dialog aria-labelledby="title"></dialog>
+  <div id="toast" role="status"></div>
+  <noscript>Kanji Express needs JavaScript to run the practice rounds.</noscript>
+</body>
+</html>

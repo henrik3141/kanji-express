@@ -1,0 +1,6 @@
+{
+  "name": "kanji-express",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" }
+}
