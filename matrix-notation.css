@@ -1,0 +1,78 @@
+.la-matrix {
+  display: inline-flex;
+  flex: none;
+  width: max-content;
+  vertical-align: middle;
+  line-height: 1;
+  letter-spacing: normal;
+  white-space: nowrap;
+  direction: ltr;
+}
+.la-matrix .la-paren {
+  flex: none;
+  width: .6em;
+  height: 100%;
+}
+.la-matrix .la-entries {
+  display: grid;
+  grid-template-columns: repeat(var(--la-cols), max-content);
+  grid-template-rows: repeat(var(--la-rows), 1fr);
+  align-items: stretch;
+}
+.la-matrix .la-cell,
+.la-matrix .la-factor {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  box-sizing: border-box;
+}
+.la-matrix .la-cell {
+  min-width: 1.54em;
+  padding-inline: .18em;
+}
+.la-matrix .la-cell > .katex {
+  font-size: 1em;
+}
+.la-matrix .la-last::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  height: 100%;
+  border-left: max(1px, .055em) solid currentColor;
+}
+.la-matrix .la-operation {
+  position: relative;
+  margin-right: .65em;
+  color: var(--row-operation-color, currentColor);
+}
+.la-matrix .la-factor {
+  top: 0;
+  transform: translateY(-50%);
+  border: max(1px, .055em) solid currentColor;
+  border-radius: 100em;
+  min-width: var(--la-diameter);
+  height: var(--la-diameter);
+  padding-inline: .11em;
+}
+.la-matrix .la-factor > .katex {
+  font-size: .77em;
+}
+.la-matrix .la-elbow {
+  position: absolute;
+  inset: 0 -.28em 0 50%;
+}
+.la-matrix .la-elbow svg {
+  display: block;
+  overflow: visible;
+}
+.la-matrix .la-R2 {
+  margin-right: .31em;
+}
+.la-matrix .la-R3 {
+  width: .9em;
+  margin-right: .37em;
+}
+.la-matrix .la-R3 .la-elbow {
+  inset: 0;
+}

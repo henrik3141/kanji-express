@@ -9,7 +9,7 @@ export const extra = [
   [1, '大好き', 'だいすき', 'daisuki', 'To love, really like', 'The phrase 大好きです (だいすきです) turns the course name into a compliment. 私は線形代数学が大好きです。 “I love linear algebra!”'],
   [1, '線', 'せん', 'sen', 'Line', 'In 線形 (せんけい), this is the line in “linear”. Look for it at the end of subway line names.'],
   [1, '形', 'けい', 'kei', 'Shape, form', 'Read it as けい in 線形 (せんけい), “linear”, and ぎょう in 人形 (にんぎょう), a doll. A shape on its own is かたち.'],
-  [1, '代', 'だい', 'dai', 'Substitution, change', 'Think of x standing in for a number in 代数学 (だいすうがく), algebra. The same 代 appears in 時代 (じだい), an era.'],
+  [1, '代', 'だい', 'dai', 'Substitution, change', 'Think of $x$ standing in for a number in 代数学 (だいすうがく), algebra. The same 代 appears in 時代 (じだい), an era.'],
   [1, '数', 'すう', 'sū', 'Number', 'Read it as すう in 数学 (すうがく), mathematics, and 数字 (すうじ), a numeral. On its own, “number” is often かず.'],
   [1, '学', 'がく', 'gaku', 'Study, learning', 'This kanji gives a subject its name. Find it at the end of 数学 (すうがく), mathematics, and 科学 (かがく), science.'],
   [1, '名城線', 'めいじょうせん', 'Meijō-sen', 'Meijō Line', 'Spot the final 線 (せん) on the Nagoya subway. This is the line that takes you to Nagoya University.'],

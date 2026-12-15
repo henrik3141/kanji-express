@@ -2,21 +2,33 @@ import {early} from './data/early.js';
 import {late} from './data/late.js';
 import {extra} from './data/extra.js';
 import {preview} from './data/preview.js';
+import {everydayCharacters} from './data/everyday-kanji.js';
+import {uses, previewCharacters} from './data/readings.js';
 
-export const cards = [
+const semester = [
   ...early, ...late,
   ...extra.map(([t, jp, kana, romaji, en, note]) => ({t, jp, kana, romaji, en, note})),
-  ...preview
 ];
+export const cards = [...semester, ...preview, ...previewCharacters, ...everydayCharacters];
 export const byWord = new Map(cards.map(c => [c.jp, c]));
+for (const [jp, rows] of Object.entries(uses)) {
+  byWord.get(jp).readings = rows.map(([kana,romaji,word,spoken,gloss]) => ({
+    kana, romaji, word,
+    spoken: spoken ?? byWord.get(word).kana,
+    gloss: gloss ?? byWord.get(word).en,
+  }));
+}
 export const headings = {
   1: 'Linear algebra', 3: 'Matrices & vectors', 4: 'Sets & maps',
   5: 'Geometry & products', 6: 'Inverses', 7: 'Subspaces & span',
   8: 'Linear independence', 9: 'Bases & dimension'
 };
+export const kanjiDecks = {kanji:'Core',dailyKanji:'Everyday',previewKanji:'Preview'};
+export const isKanjiDeck = deck => Object.hasOwn(kanjiDecks,deck);
 export const sets = {
-  all: 'All tutorials', math: 'Math terms', kanji: 'Single kanji',
-  daily: 'Everyday words', preview: 'Chapters 11–13', saved: 'Saved words', missed: 'Review mistakes',
+  all: 'All tutorials', math: 'Math terms', kanji: 'Single kanji', dailyKanji:'Everyday kanji',
+  daily: 'Everyday words', preview: 'Chapters 11–13', previewKanji: 'Preview kanji',
+  saved: 'Saved words', missed: 'Review mistakes',
   ...Object.fromEntries(Object.keys(headings).map(t => ['t'+t, 'Tutorial '+t]))
 };
 export const modes = {mixed:'Mixed', meaning:'Meaning', reading:'Reading', writing:'Japanese', context:'In context'};
@@ -32,21 +44,22 @@ export const newStats = () => ({words:{}, saved:[], streak:0, best:0, xp:0, ride
 
 export function pool(deck, stats) {
   switch (deck) {
-    case 'all': return cards.filter(c => c.t < 10);
+    case 'all': return semester;
     case 'math': return cards.filter(c => c.math && c.t < 10);
-    case 'kanji': return cards.filter(single);
+    case 'kanji': return semester.filter(single);
+    case 'dailyKanji': return everydayCharacters;
+    case 'previewKanji': return previewCharacters;
     case 'daily': return cards.filter(c => !c.math && !single(c));
     case 'preview': return preview;
     case 'saved': return cards.filter(c => stats.saved.includes(c.jp));
     case 'missed': return cards.filter(c => stats.words[c.jp]?.review);
-    default: return cards.filter(c => c.t === +deck.slice(1));
+    default: return semester.filter(c => c.t === +deck.slice(1));
   }
 }
 
 export function supports(c, mode) {
   if (mode === 'context') return !!c.sentence;
-  // An isolated character may have several correct readings.
-  if (mode === 'reading') return !single(c) && /\p{Script=Han}/u.test(c.jp);
+  if (mode === 'reading') return /\p{Script=Han}/u.test(c.jp);
   return true;
 }
 
@@ -80,14 +93,17 @@ export function pickWords(deck, mode, stats) {
   return first ? [intro,...selection.filter(c => c !== intro)] : selection;
 }
 
-export const answerText = (c, mode) => mode === 'meaning' ? c.en : mode === 'reading' ? c.kana : c.jp;
+export const answerText = (c, mode, use=0) => mode === 'meaning' ? c.en :
+  mode === 'reading' ? (c.readings?.[use].kana ?? c.kana) : c.jp;
 
-export function choicesFor(card, mode) {
-  const answer = answerText(card, mode);
+export function choicesFor(card, mode, use=0) {
+  const answer = answerText(card, mode, use);
   const choices = new Set([answer]);
   const synonyms = ['単射写像', '単射'];
   const candidates = shuffle(cards).filter(c => (c.t <= 9 || card.t > 10)
+    && (!c.everydayKanji || card.everydayKanji)
     && c.en !== card.en && c.kana !== card.kana && supports(c,mode)
+    && !(mode === 'reading' && card.readings?.some(r=>r.kana === c.kana))
     && !(synonyms.includes(card.jp) && synonyms.includes(c.jp)));
   // Keep distractors of a similar type, without offering two valid spellings.
   const distance = c => (single(card) !== single(c) ? 4 : 0)
@@ -106,22 +122,31 @@ export function newRound(deck, mode, stats, retry) {
   const sequence = ['meaning','reading','writing','context','meaning','writing','reading','meaning','context','reading'];
   const questions = list.map((card, i) => {
     let type = mode === 'mixed' ? sequence[i] : mode;
+    if (mode === 'mixed' && isKanjiDeck(deck)) {
+      type = ['reading','meaning','reading','writing'][i%4];
+    }
     if (!supports(card, type)) type = i%2 ? 'writing' : 'meaning';
+    // Move to the next word context after a correct reading. A missed
+    // reading keeps its original example on the next attempt.
+    const use = type === 'reading' && card.readings ?
+      (stats.words[card.jp]?.readings || 0) % card.readings.length : 0;
     const choices = intro && i === 0 && card.jp === '行列'
-      ? ['Vector','Matrix','Equation','Basis'] : choicesFor(card, type);
-    return {jp: card.jp, type, choices};
+      ? ['Vector','Matrix','Equation','Basis'] : choicesFor(card, type, use);
+    return {jp: card.jp, type, choices, use};
   });
   return {deck, mode, questions, index:0, retry:!!retry};
 }
 
 export function score(q, choice, stats) {
   if (q.result) return;
-  const correct = choice === answerText(byWord.get(q.jp), q.type);
+  const c = byWord.get(q.jp);
+  const correct = choice === answerText(c, q.type, q.use);
   const points = correct ? (q.hint ? 5 : 10) : 0;
   q.result = {choice, correct, points};
   const s = stats.words[q.jp] ||= {seen:0, right:0};
   s.seen++;
   if (correct) s.right++;
+  if (correct && q.type === 'reading' && c.readings) s.readings = (s.readings || 0) + 1;
   s.review = !correct;
   stats.streak = correct ? stats.streak+1 : 0;
   stats.best = Math.max(stats.streak, stats.best);

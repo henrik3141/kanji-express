@@ -1,0 +1,117 @@
+/* The five destinations stay visible on a narrow phone. */
+nav a {padding-inline:13px;white-space:nowrap}
+@media (max-width:1250px) {
+  .bar {padding-inline:2vw}
+  nav {gap:2px}
+  nav a {padding-inline:10px; font-size:15px; gap:5px}
+  .account {gap:14px}
+}
+@media (max-width:1110px) {
+  :root {--height:116px}
+  .bar {flex-wrap:wrap;gap:0;padding:6px 18px}
+  nav {order:3;width:100%;gap:3px;justify-content:center}
+  nav a {flex:1;max-width:165px;white-space:nowrap;padding:8px 3px}
+  nav a svg {display:inline}
+}
+@media (max-width:660px) {
+  .bar {padding-inline:12px}
+  .account {gap:9px}
+  nav a {flex-direction:column;gap:1px;font-size:clamp(11px,3.1vw,13px);padding:6px 0;line-height:1.35}
+  nav a svg {width:19px;height:19px}
+  nav a[href="#bank"] {flex:1.15}
+}
+@media (max-width:389px) {
+  .bar {padding-inline:8px}
+  .account {gap:6px}
+  nav {gap:0}
+  .identity {font-size:18px;gap:6px}
+  .identity span {font-size:10px}
+}
+@media (max-width:335px) {
+  .identity span {max-width:130px}
+  .identity img {display:none}
+}
+
+/* Print references in the colors of the lecture notes. */
+dialog:has(.lecture) {width:min(640px,100% - 22px)}
+.details .katex,.context .katex,.translation .katex {font-size:1.08em}
+.lecture {text-align:left;margin:19px 0 0;line-height:1.6;font-size:16px;font-weight:600}
+.lecture > div {padding:15px 18px;border-radius:5px 14px 14px 5px;border-left:4px solid}
+.lecture .definition {background:#fffbe9;border-color:#00836e}
+.lecture .worked {background:#fff3f3;border-color:#3c5eba;margin-top:13px}
+.citation {color:var(--green);display:inline-flex;align-items:baseline;gap:5px;font-weight:900;font-size:14px;line-height:1.35;margin-bottom:8px}
+.worked .citation {color:#324e9c}
+.citation:hover {text-decoration:underline}
+.equation {display:block;max-width:100%;overflow-x:auto;scrollbar-width:thin}
+@container (max-width:295px) {
+  .lecture .equation .katex {font-size:.94em}
+}
+.equation .katex-display {width:max-content;margin:.6em auto;padding:.05em .15em}
+.feedback-actions,.detail-actions {
+  position:sticky;bottom:0;background:white;z-index:1;padding:11px 0 15px;
+  box-shadow:0 -10px 14px -10px #fff;border-top:1px solid var(--line)
+}
+.feedback-actions {margin-bottom:-14px}
+.detail-actions {margin-bottom:-10px}
+.ticket:has(.feedback) {overflow:clip}
+@container (max-width:460px) {
+  .lecture {font-size:15px;line-height:1.55}
+  .lecture > div {padding:12px}
+  .lecture .citation {font-size:13px}
+}
+
+/* Single-character desk and the same examples in the quiz and word bank. */
+.study-head {justify-content:space-between;gap:8px;background:linear-gradient(118deg,#075840,#077358);color:#fff;padding:21px var(--side)}
+.study-head h1 {font-size:clamp(21px,6.1cqw,28px)}
+.quiz-link {display:flex;align-items:center;gap:6px;border-radius:13px;padding:11px 14px;background:#ffe199;color:#473316;font-size:15px;font-weight:900}
+.study-body {padding:16px var(--side) 26px}
+.study-target {display:flex;gap:6cqw;align-items:center;justify-content:center;padding:20px 0 24px}
+.study-target .muted {font-size:14px}
+.study-target h2 {max-width:45cqw;margin:4px 0 0;line-height:1.25;font-size:clamp(19px,5cqw,26px);overflow-wrap:anywhere}
+.practice-grid {
+  display:grid;place-items:center;flex-shrink:0;border-radius:17px;border:1.5px solid #c0dfd2;
+  font-size:clamp(74px,25cqw,116px);font-weight:650;width:1.36em;aspect-ratio:1;
+  background:linear-gradient(transparent 49.6%,#cfe4da 49.6% 50.4%,transparent 50.4%),
+    linear-gradient(to right, transparent 49.6%,#cfe4da 49.6% 50.4%,transparent 50.4%),#f4fbf8
+}
+.read-head,.browse {justify-content:space-between;gap:8px}
+.read-head {flex-wrap:wrap;margin-bottom:6px}
+.read-head h3 {font-size:clamp(15px,4.3cqw,18px);font-weight:900}
+.read-head label {display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;color:var(--muted);min-height:36px}
+.read-head input {width:17px;height:17px;accent-color:var(--green);margin:0}
+.pronunciations {text-align:left;border-top:1px solid var(--line)}
+.details .pronunciations {margin:16px 0}
+.pronunciation {display:grid;grid-template-columns:min(24%,110px) 1fr 40px;gap:14px;align-items:center;border-bottom:1px solid var(--line);padding:14px 0;line-height:1.5}
+.syllable {color:var(--green);text-align:center;background:var(--mint);border-radius:12px;padding:7px 2px}
+.syllable b {font-weight:750;font-size:clamp(17px,5cqw,21px)}
+.pronunciation small {font-size:14px;display:block;font-weight:750}
+.word-example div {font-size:18px;font-weight:650}
+.word-example span {display:inline-block;color:var(--green);font-size:15px}
+.word-example small {color:var(--muted)}
+.reveal-area {min-height:145px;display:grid;place-items:center;background:#f6faf9;border-radius:13px}
+.browse {margin-top:22px}
+.browse .secondary svg {transform:rotate(180deg)}
+.pick-heading {font-size:15px;color:var(--muted);margin:18px 0 10px}
+.kanji-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(43px,1fr));gap:7px}
+.kanji-grid button {font-size:23px;font-weight:650;min-height:46px;border:1px solid var(--line);border-radius:10px}
+.kanji-grid button:hover {background:var(--mint)}
+.kanji-grid button[aria-pressed=true] {background:var(--green);color:#fff}
+.cue-word {font-size:16px;color:var(--muted);text-wrap:balance}
+.cue-word span {font-size:21px;font-weight:650;color:var(--ink)}
+.target-reading {font-size:clamp(60px,18cqw,86px)}
+@container (max-width:425px) {
+  .study-head {padding-block:15px}
+  .quiz-link {padding:10px 9px;font-size:13px;gap:4px}
+  .study-target {gap:4cqw;padding-block:14px}
+  .read-head label {font-size:12px}
+  .pronunciation {gap:9px;padding-block:11px}
+  .pronunciation small,.word-example span {font-size:13px}
+  .word-example div {font-size:16px}
+  .browse button {padding:10px 12px;gap:6px;font-size:15px}
+}
+@container (max-width:315px) {
+  .study-head {padding-inline:12px}
+  .browse button {padding:9px;font-size:14px}
+  .read-head {gap:0}
+  .syllable b {font-size:15px}
+}

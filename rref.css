@@ -1,0 +1,70 @@
+.reduction {overflow:clip;--inset:min(var(--side),5cqw)}
+.row-legend {border-top:1px solid var(--line);background:#f6faf9;padding:0 var(--inset);font-size:15px;line-height:1.5}
+.row-legend summary {padding:16px 0;font-weight:900;color:var(--green);cursor:pointer}
+.row-legend p {margin-bottom:12px}
+.row-legend a,.source-line a {color:var(--green);font-size:14px;font-weight:850;text-decoration:underline;text-underline-offset:2px}
+.reduction-player {padding:22px var(--inset) 8px}
+.reduction-heading,.play-row,.speed {justify-content:space-between;gap:10px}
+.reduction-heading h1 {font-size:clamp(21px,5.6cqw,28px)}
+.play-row {margin:10px 0}
+.play-row input {flex:1;min-width:0;height:38px;accent-color:var(--green);cursor:pointer}
+.play-index {min-width:6.1em;font-size:15px;color:var(--muted);font-weight:850}
+.play-stage,.all-steps {text-align:center}
+.play-stage {padding:20px 0 18px;border-block:1px solid var(--line)}
+.operation-label {display:flex;justify-content:center;align-items:center;gap:9px;font-weight:900;font-size:18px}
+.operation-label span {font-size:15px;color:var(--pine);background:var(--mint);padding:5px 11px;border-radius:12px}
+.explanation,.all-steps p,.reduction-finish p {margin-top:11px;line-height:1.55;text-wrap:balance}
+.reduction .katex:not(.la-matrix .katex) {font-size:1.07em}
+.operation-pair,.final-form {
+  font-size:22px;display:flex;justify-content:center;align-items:center;gap:.5em;margin:16px 0 0;
+  min-height:5.2em;color:#132533
+}
+.operation-pair.stacked {flex-direction:column;gap:.08em}
+.final-form {flex-wrap:wrap;gap:.36em;margin:13px 0 15px;min-height:0}
+.matrix-view {max-width:100%;overflow-x:auto;overflow-y:hidden;flex:none;scrollbar-width:thin;padding:.15em 0}
+.similar {line-height:1}
+.reduction-finish h2 {font-weight:900;color:var(--pine);font-size:clamp(19px,5cqw,24px);text-wrap:balance}
+.rank-display {display:inline-block;background:var(--mint);padding:7px 16px;border-radius:12px}
+.source-line {display:flex;flex-wrap:wrap;justify-content:center;gap:4px 13px;margin-top:15px}
+.order-note {font-size:14px;color:var(--muted);text-align:center;text-wrap:balance;margin-bottom:12px}
+.order-note a {font-weight:850;color:var(--green);text-decoration:underline;text-underline-offset:2px}
+.explanation,.all-steps p {max-width:100%;overflow-x:auto;scrollbar-width:thin}
+@media (max-height:710px) {
+  main.rref,main.kanji {padding-block:12px}
+  .reduction-player .play-stage {padding-block:10px}
+  .reduction-player .speed {min-height:48px}
+}
+.player-buttons {position:sticky;bottom:0;z-index:1;background:#fff;padding-block:9px 12px;display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:12px;margin-top:10px}
+.player-buttons button {padding-inline:5px}
+.player-buttons [data-play=back] svg {transform:rotate(180deg)}
+.speed {margin-top:0;min-height:56px}
+.speed label {font-size:14px;color:var(--muted);font-weight:800}
+.speed select {font-size:16px;display:inline-block;width:auto;min-height:40px;padding:7px 4px;margin-left:4px;color:var(--ink);background:white;border:1px solid #c5d4d6;border-radius:9px}
+.all-steps {scroll-margin-top:var(--height);padding:0 var(--inset)}
+.all-steps section,.all-steps .reduction-finish {padding:23px 0;border-top:1px solid var(--line)}
+.all-steps h3 {font-size:18px;color:var(--green)}
+@container (max-width:490px) {
+  .reduction-player {padding-block:13px 4px}
+  .operation-pair,.final-form {font-size:19px}
+  .operation-pair {margin-top:12px;min-height:4.4em}
+  .play-row {margin-block:4px}
+  .play-stage {padding-block:14px}
+  .reduction-player .link {gap:5px;font-size:14px}
+  .player-buttons {gap:7px;margin-top:6px}
+  .player-buttons button {font-size:15px;gap:4px}
+  .explanation,.all-steps p,.reduction-finish p {font-size:15px;line-height:1.45}
+  .speed {min-height:48px}
+  .speed label {font-size:13px}
+}
+@container (max-width:325px) {
+  .reduction-heading h1 {font-size:19px}
+  .player-buttons button {font-size:14px}
+  .player-buttons button:not(.primary) svg,.speed svg,.reduction-heading svg {display:none}
+  .speed label {font-size:12px}
+  .speed select {margin:0;padding:6px 1px}
+  .play-index {font-size:13px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .play-stage .changed {animation:show-matrix .5s ease-out}
+  @keyframes show-matrix {from {opacity:.1;transform:translateY(3px)} to {opacity:1;transform:none}}
+}

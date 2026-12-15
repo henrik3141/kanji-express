@@ -1,0 +1,142 @@
+.matrix-input {
+  --inset: min(var(--side), 5cqw);
+  padding: 26px var(--inset) 25px;
+  text-align: center;
+}
+.matrix-input .muted {font-size: 15px; margin-top: 3px; text-wrap: balance}
+.matrix-input .mi-sizes,
+.matrix-input .mi-size,
+.matrix-input .mi-options,
+.matrix-input .mi-actions,
+.matrix-input label,
+.matrix-input .mi-value {display: flex; align-items: center; justify-content: space-between}
+.matrix-input .mi-sizes {justify-content: center; gap: clamp(20px, 6cqw, 46px); margin: 24px 0}
+.matrix-input .mi-size {gap: 11px; font-weight: 850; font-size: 16px}
+.matrix-input .mi-step {
+  display: grid;
+  grid-template-columns: 40px 36px 40px;
+  align-items: center;
+  background: var(--mint);
+  border-radius: 13px;
+}
+.matrix-input .mi-step button {
+  font-size: 23px;
+  color: var(--green);
+  border-radius: inherit;
+  height: 40px;
+}
+.matrix-input .mi-step button:disabled {opacity: .34}
+.matrix-input .mi-step output {font-size: 18px; font-weight: 900}
+.matrix-input:has(.mi-pad:not([hidden])) .mi-window {
+  --controls: 380px;
+  max-height: max(66px, calc(100dvh - var(--height) - var(--controls) - var(--error, 0px)));
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.matrix-input:has(.mi-error:not(:empty)) .mi-window {
+  --error: 52px;
+}
+.matrix-input .mi-array {
+  --gap: clamp(5px, 1.6cqw, 10px);
+  --bracket: clamp(11px, 3cqw, 18px);
+  margin-inline: auto;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0,1fr));
+  padding: 5px var(--bracket);
+  gap: var(--gap);
+  width: min(100%, calc(var(--cols) * 88px + 20px));
+}
+.matrix-input .mi-array::before,
+.matrix-input .mi-array::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: var(--bracket);
+  border: solid var(--ink);
+  border-width: 0 0 0 2.5px;
+  border-radius: 100% 0 0 100%;
+  pointer-events: none;
+}
+.matrix-input .mi-array::before {left: 0}
+.matrix-input .mi-array::after {right: 0; transform: scaleX(-1)}
+.matrix-input .mi-array input {
+  text-align: center;
+  width: 100%;
+  padding: 1px;
+  height: clamp(42px, 10cqw, 50px);
+  border: 1.5px solid #cedcdf;
+  border-radius: 11px;
+  color: var(--ink);
+  background: #f6f9fa;
+  font-size: 19px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  cursor: text;
+  touch-action: manipulation;
+}
+.matrix-input .mi-array.mi-augmented input.mi-last {
+  margin-left: var(--gap);
+  width: calc(100% - var(--gap));
+  background: #f0faf5;
+}
+.matrix-input .mi-augmented {
+  grid-template-columns: repeat(calc(var(--cols) - 1), minmax(0,1fr)) calc(100% / var(--cols));
+  background: linear-gradient(var(--ink), var(--ink)) calc(100% - 100% / var(--cols)) center / 2px 100% no-repeat content-box;
+}
+.matrix-input .mi-array input.mi-current {background: var(--mint); border-color: var(--green); outline: 2px solid var(--green); outline-offset: -2px}
+.matrix-input .mi-array input[aria-invalid] {background: #fff3ec; border-color: #a14531; outline-color: #a14531}
+.matrix-input .mi-error {font-size: 14px; color: #a14531; text-wrap: balance; margin-top: 12px}
+.matrix-input .mi-error:empty {display: none}
+.matrix-input .mi-options {margin-top: 19px}
+.matrix-input .mi-options label {gap: 8px; font-size: 15px; font-weight: 800; padding: 8px 0; cursor: pointer}
+.matrix-input .mi-options label:has(:disabled) {opacity: .56; cursor: default}
+.matrix-input .mi-options input {width: 19px; height: 19px; margin: 0; accent-color: var(--green); cursor: inherit}
+.matrix-input .mi-actions {padding-top: 18px; margin-top: 12px; border-top: 2px dashed #e1e9e9}
+.matrix-input .mi-actions .primary {min-width: 42%}
+.matrix-input .mi-actions .link span {margin-left: -4px; font-weight: 700}
+.matrix-input .mi-pad:not([hidden]) {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  max-width: 360px;
+  margin: 18px auto 0;
+}
+.matrix-input .mi-pad button {
+  border-radius: 11px;
+  color: var(--ink);
+  background: #eff4f6;
+  min-height: 41px;
+  font-size: 19px;
+  font-weight: 850;
+}
+.matrix-input .mi-pad button:nth-of-type(4n),
+.matrix-input .mi-pad button:nth-last-child(2) {color: var(--green); background: var(--mint)}
+.matrix-input .mi-pad button:nth-last-child(-n+2) {font-size: 15px}
+.matrix-input .mi-value {grid-column: 1/-1; font-size: 13px; color: var(--muted); gap: 6px; flex-wrap: wrap}
+.matrix-input .mi-value strong {font-size: 16px; color: var(--pine); font-weight: 900; overflow-wrap: anywhere}
+@media (hover:hover) {
+  .matrix-input .mi-step button:enabled:hover,
+  .matrix-input .mi-pad button:hover {background: #d1ece0; color: var(--pine)}
+  .matrix-input .mi-array input:hover {border-color: var(--green)}
+}
+@container (max-width: 490px) {
+  .matrix-input {padding-block: 18px 20px}
+  .matrix-input .muted {font-size: 14px}
+  .matrix-input .mi-sizes {margin: 14px 0 17px; gap: 8cqw}
+  .matrix-input .mi-size {flex-direction: column; gap: 5px; font-size: 14px}
+  .matrix-input:has(.mi-pad:not([hidden])) .mi-window {--controls: 350px}
+  .matrix-input .mi-array input {font-size: 16px; border-radius: 9px}
+  .matrix-input .mi-options {margin-top: 12px}
+  .matrix-input .mi-options label {font-size: 14px}
+  .matrix-input .mi-actions {padding-top: 13px; margin-top: 7px}
+  .matrix-input .mi-actions .link span {display: none}
+  .matrix-input .mi-pad:not([hidden]) {margin-top: 12px; gap: 5px}
+}
+@container (max-width: 325px) {
+  .matrix-input .mi-step {grid-template-columns: 36px 32px 36px}
+  .matrix-input .mi-actions .link, .matrix-input .mi-actions .primary {gap: 4px}
+  .matrix-input .mi-actions .primary {padding: 10px}
+  .matrix-input .mi-actions .primary svg {display: none}
+  .matrix-input .mi-array {--bracket: 9px; --gap: 4px}
+}

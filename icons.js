@@ -1,4 +1,7 @@
 const paths = {
+  pause:'M8 5v14H6V5zM18 5v14h-2V5z', play:'M6 4v16l13-8z',
+  kanji:'M4 10V5h16v5M12 2v3M8 9h8l-4 4v7q0 2-4 1M3 15h18',
+  rref:'M6 3H3v18h3M18 3h3v18h-3M8 8h1m6 0h1m-8 8h1m6 0h1',
   practice: 'M8 6h8c3 0 4 1 5 6l1 5c.3 3-2.6 4-4.4 2L15 16H9l-2.6 3C4.6 21 1.7 20 2 17l1-5c1-5 2-6 5-6ZM6 11.5h4M8 9.5v4M15 12h.01M18 10h.01',
   bank: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
   progress:'M4 20v-6h3v6zM10.5 20V9h3v11zm6.5 0V4h3v16z',

@@ -1,7 +1,10 @@
-import {cards, byWord, modes, sets, headings, pool, route, source, supports,
+import {isKanjiDeck, cards, byWord, modes, sets, headings, pool, route, source, supports,
   newStats, newRound, score, answerText} from './engine.js';
 import {icon} from './icons.js';
 import {tracePad} from './trace.js';
+import {lecture, typeset} from './math.js';
+import {study, studying, studyCard, markWord, readingRows, lookupUse, moveStudy, characterPicker} from './kanji.js';
+import {loadExample, mountReduction, stopReduction} from './rref.js';
 
 const $ = selector => document.querySelector(selector);
 const main = $('main');
@@ -11,6 +14,10 @@ let stored, temporary = false;
 try { stored = JSON.parse(localStorage.getItem(key)); }
 catch { temporary = true; }
 const stats = stored?.stats || newStats();
+if (stored?.study && isKanjiDeck(stored.study.deck)) {
+  Object.assign(study, stored.study);
+  if (!studying()) study.index = 0;
+}
 let round = stored?.round || newRound('all', 'mixed', stats);
 let page, toastTimer, detailWord, bankDeck = 'everything', search = '', context;
 const current = () => round.questions[round.index];
@@ -21,7 +28,7 @@ const stampCount = t => pool('t'+t,stats).filter(c => stats.words[c.jp]?.right).
 const letters = 'ABCD';
 
 function persist() {
-  try { localStorage.setItem(key,JSON.stringify({stats,round})); }
+  try { localStorage.setItem(key,JSON.stringify({stats,round,study})); }
   catch { temporary = true; }
 }
 function toast(text) {
@@ -73,8 +80,9 @@ function bookmark(c) {
 }
 const audio = () => action('audio','volume','Hear the Japanese reading',22,'listen');
 const bear = '<img src="assets/kuma.webp" alt="Kuma-sensei" class="kuma">';
+const tabs = {practice:'Practice',kanji:'Kanji',bank:'Word bank',rref:'RREF',progress:'Progress'};
 function header() {
-  $('nav').innerHTML = Object.entries({practice:'Practice',bank:'Word bank',progress:'Progress'}).map(([id,name])=>
+  $('nav').innerHTML = Object.entries(tabs).map(([id,name])=>
     `<a href="#${id}" ${page===id?'aria-current="page"':''}>${icon(id)}${name}</a>`).join('');
   $('.account').innerHTML = `<a href="#progress" title="Consecutive correct answers" aria-label="Streak ${stats.streak}">${icon('fire',24)} ${number(stats.streak)}</a>
     <a href="#progress" title="Total experience points">${icon('star',23)} ${number(stats.xp)} XP</a>
@@ -101,13 +109,18 @@ function prompt(q,c) {
   const len = c.jp.length;
   const sizes = `style="--chars:${Math.max(3,len)}"`;
   if (q.type === 'writing') return `<h1 class="english" tabindex="-1">${c.en}</h1>`;
-  if (q.type === 'context') return `<h1 class="context" tabindex="-1" lang="ja">${c.sentence.replace(c.jp,'<span class="gap">　　</span>')}</h1><p class="translation">${c.english}</p>`;
+  if (q.type === 'reading' && c.readings) {
+    const r = c.readings[q.use ?? 0];
+    return `<h1 class="japanese target-reading" lang="ja" tabindex="-1">${c.jp}</h1>
+      <p class="cue-word"><span lang="ja">${markWord(c,r)}</span> · ${r.gloss}</p>`;
+  }
+  if (q.type === 'context') return `<h1 class="context" tabindex="-1" lang="ja">${c.sentence.split(c.jp).map(typeset).join('<span class="gap">　　</span>')}</h1><p class="translation">${typeset(c.english)}</p>`;
   return `<h1 tabindex="-1" class="japanese" lang="ja" ${sizes}>${c.jp}${q.type==='meaning'?audio():''}</h1>`;
 }
 
 function hint(q,c) {
   if (!q.hint) return '';
-  const text = q.type === 'reading' ? `Starts with ${c.kana.slice(0,1)} · ${c.en}` :
+  const text = q.type === 'reading' ? `Starts with ${answerText(c,q.type,q.use).slice(0,1)} · ${c.en}` :
     q.type === 'meaning' ? `${c.kana} · ${c.romaji}${c.parts?.includes(' · ') ? ' · '+c.parts.split(' · ')[0] : ''}` :
     q.type === 'context' ? `${c.kana} · ${c.en}` : c.jp === c.kana ? c.romaji : `${c.kana} · ${c.romaji}`;
   return `<div class="hint" role="status">${icon('bulb',17)}${text}</div>`;
@@ -127,7 +140,7 @@ function practice() {
       <div class="prompt">
         ${prompt(q,c)}
         ${hint(q,c)}
-        <p class="question">${questionText[q.type]}</p>
+        <p class="question">${q.type==='reading' && c.readings ? 'How is this kanji read here?' : questionText[q.type]}</p>
       </div>
       <div class="answers">
         ${q.choices.map((v,i)=>`<button data-do="answer" data-n="${i}" class="option ${q.type==='meaning'?'':'jp-option'}"><span class="key">${letters[i]}</span><span ${q.type==='meaning'?'':'lang="ja"'}>${v}</span></button>`).join('')}
@@ -139,15 +152,20 @@ function practice() {
     </div></article>`;
 }
 
-function details(c) {
+function details(c, use=0, onlyKanji=false) {
+  const example = c.math?.exampleRef.match(/^Example (4|10)\b/)?.[1];
+  const target = c.readings?.[use] || c;
+  const inWord = c.readings && c.readings[use].word !== c.jp;
   return `<section class="details">
-    <div class="result-word"><strong lang="ja">${c.jp}</strong>${audio()}</div>
-    <div class="reading"><span lang="ja">${c.kana}</span> · ${c.romaji}</div>
+    <div class="result-word"><strong lang="ja">${c.jp}</strong>${inWord ? '' : audio()}</div>
+    <div class="reading"><span lang="ja">${target.kana}</span> · ${target.romaji}</div>
     <h2>${c.en}</h2>
-    ${c.parts ? `<p class="parts">${c.parts}</p>` : ''}
-    <p class="note">${c.note}</p>
-    ${c.math ? `<div class="example"><b>${icon('math',17)} In linear algebra</b><p>${c.math.replaceAll('_B','<sub>B</sub>').replaceAll('_U','<sub>U</sub>')}</p></div>` : ''}
-    ${c.sentence ? `<div class="sentence"><p lang="ja">${c.sentence.replace(c.jp,`<mark>${c.jp}</mark>`)}</p><p>${c.english}</p></div>` : ''}
+    ${c.readings ? readingRows(c,use) : ''}
+    ${!onlyKanji && c.parts && !c.readings ? `<p class="parts">${c.parts}</p>` : ''}
+    ${!onlyKanji && !c.previewKanji ? `<p class="note">${typeset(c.note)}</p>` : ''}
+    ${!onlyKanji && c.sentence ? `<div class="sentence"><p lang="ja">${c.sentence.split(c.jp).map(typeset).join(`<mark>${c.jp}</mark>`)}</p><p>${typeset(c.english)}</p></div>` : ''}
+    ${!onlyKanji && c.math ? lecture(c.math) : ''}
+    ${!onlyKanji && example ? `<button class="link" data-do="load-example" data-example="${example}">${icon('rref')} Load Example ${example} in RREF ${icon('arrow',16)}</button>` : ''}
   </section>`;
 }
 function feedback(q,c) {
@@ -162,7 +180,7 @@ function feedback(q,c) {
       </div>
       ${q.stamp ? `<a href="#progress" class="earned-note">${icon('star',18)} You earned the ${stamps[c.t]} stamp! ${icon('right',16)}</a>` : ''}
       ${!correct && choice ? `<p class="attempt">You chose <s>${choice}</s></p>` : ''}
-      ${details(c)}
+      ${details(c,q.use,isKanjiDeck(round.deck))}
       <div class="row feedback-actions">${trace(c)}
         <button data-do="next" class="primary">${round.index===round.questions.length-1?'See results':'Next stop'} ${icon('arrow')}</button>
       </div>
@@ -195,9 +213,9 @@ const deckLabel = d => headings[d.slice(1)] ? `${sets[d]} · ${headings[d.slice(
 function setOptions(active, all=false) {
   const options = all ? `<option value="everything">All words</option>` : '';
   const group = keys => keys.map(d=>`<option value="${d}" ${active===d?'selected':''}>${deckLabel(d)} (${pool(d,stats).length})</option>`).join('');
-  return options + group(['all','math','kanji','daily','saved','missed']) +
+  return options + group(['all','math','kanji','dailyKanji','daily','saved','missed']) +
     `<optgroup label="By handout">${group(Object.keys(headings).map(t=>'t'+t))}</optgroup>` +
-    `<optgroup label="Preview">${group(['preview'])}</optgroup>`;
+    `<optgroup label="Preview">${group(['preview','previewKanji'])}</optgroup>`;
 }
 
 function openModal(html) {
@@ -231,21 +249,31 @@ function choose(focusMode=false) {
       missed:'Missed and skipped words stay here until you answer them correctly.',
       preview:'Extra words for the final three chapters of Linear Algebra I.',
       math:'Math terms from the semester, with Japanese examples.',
-      kanji:'The individual kanji in your linear algebra terms.',
+      kanji:'Isolate one character at a time. For readings, the word shows which sound to choose.',
+      dailyKanji:'More single kanji from the everyday words on the handouts.',
+      previewKanji:'Single characters introduced in the preview of Chapters 11–13.',
       daily:'Words from everyday life in Japan that appear in the handouts.'
     })[deck] || 'Math terms, everyday words and kanji from this handout.';
     $('#mode-help').textContent = ({
       mixed:'Switch between meanings, readings, Japanese words and example sentences.',
       meaning:'See a Japanese word and pick its English meaning.',
       writing:'See an English meaning and pick its Japanese spelling.',
-      reading:'Choose the hiragana reading of a word containing kanji. Single characters are excluded.',
+      reading:'Choose the hiragana reading. For a single kanji, read only the highlighted character in the example.',
       context:'Fill the gap in a Japanese math sentence using the English translation.'
     })[mode];
+    if (isKanjiDeck(deck)) {
+      if (mode==='mixed') $('#mode-help').textContent = 'Practice only individual kanji, their readings and meanings.';
+    }
     $('#count').textContent = n ? `${Math.min(n,10)} ${n===1?'question':'questions'} · ${n} available ${n===1?'word':'words'}` :
       available.length ? 'No matches. Try a different question type.' : 'No words here yet. Choose another set.';
     $('#config button').disabled = !n;
   };
-  $('#config').onchange = update;
+  $('#config').onchange = e => {
+    if (e.target.id === 'deck' && isKanjiDeck(e.target.value)) {
+      $('#mode').value = 'reading';
+    }
+    update();
+  };
   $('#config').onsubmit = e => {
     e.preventDefault();
     start($('#deck').value,$('#mode').value);
@@ -258,7 +286,7 @@ function showDetail(c, tracing=false) {
   detailWord = c;
   openModal(`<div class="row"><h2 id="title" class="small-title">${source(c)}</h2>${bookmark(c)} ${closeButton}</div>
     ${tracing ? `<p class="practice-word" lang="ja">${c.jp}</p><p class="muted center">${c.kana} · ${c.en}</p><div id="pad"></div><button class="link" data-do="info">${icon('bank',16)} Word details</button>`
-    : `${details(c)}<div class="row detail-actions">${trace(c)}<button data-do="close" class="primary">Done</button></div>`}`);
+    : `${details(c,0,page==='kanji' || (page==='bank' && isKanjiDeck(bankDeck)))}<div class="row detail-actions">${trace(c)}<button data-do="close" class="primary">Done</button></div>`}`);
   if (tracing) {
     const el = $('#pad');
     document.fonts.ready.then(() => { if (el.isConnected) tracePad(el,c.jp); });
@@ -281,12 +309,13 @@ const normalize = s => s.normalize('NFKC').toLowerCase().normalize('NFD')
 function updateBank() {
   const words = bankDeck==='everything' ? cards : pool(bankDeck,stats);
   const query = normalize(search);
-  const bankList = words.filter(c => !query || [c.jp,c.kana,c.romaji,c.en,c.romaji.replaceAll('ō','ou').replaceAll('ū','uu')]
+  const bankList = words.filter(c => !query || [c.jp,c.kana,c.romaji,c.en,c.romaji.replaceAll('ō','ou').replaceAll('ū','uu'),
+      ...(c.readings?.flatMap(r=>[r.kana,r.romaji]) || [])]
     .some(v=>normalize(v).includes(query)));
   $('#total').textContent = `${bankList.length} ${bankList.length===1?'word':'words'}`;
   $('#list').innerHTML = bankList.length ? bankList.map(c=>
     `<button class="entry" data-do="detail" data-word="${c.jp}">
-      <span><strong lang="ja">${c.jp}</strong><span class="sub">${c.kana} · ${c.romaji}</span></span>
+      <span><strong lang="ja">${c.jp}</strong><span class="sub">${c.readings ? [...new Set(c.readings.map(r=>r.kana))].join(' / ') : c.kana} · ${c.romaji}</span></span>
       <span>${c.en}<span class="sub">${source(c)}</span></span>
       ${icon(stats.saved.includes(c.jp)?'saved':'right',18)}
     </button>`).join('') : '<p class="empty">No words found. Try another search or word set.</p>';
@@ -314,7 +343,7 @@ function progress() {
     }).join('')}</div>
     <h2>Semester vocabulary</h2>
     <p class="muted">You’ve practiced ${seen} of ${pool('all',stats).length} words. Choose a topic to start a round.</p>
-    ${groups.concat('preview').map(d=>{
+    ${groups.concat('preview','kanji','dailyKanji','previewKanji').map(d=>{
       const set = pool(d,stats), count = set.filter(c => stats.words[c.jp]?.seen).length;
       return `<button class="topic" data-do="study" data-deck="${d}">
         <span>${d==='preview'?'Preview · Chapters 11–13':deckLabel(d)}</span>
@@ -330,6 +359,8 @@ function about() {
   openModal(`<div class="row"><h2 id="title">Kanji Express</h2>${closeButton}</div>
     <div class="about">
     <p>Practice the Japanese words from Henrik Bachmann’s Fall 2026 Linear Algebra I course at Nagoya University. The vocabulary follows the Kuma-sensei lessons, including original material by Vic Austen.</p>
+    <p>In <a href="#kanji">Kanji</a>, study individual characters or quiz yourself on their readings. In <a href="#rref">RREF</a>, enter a matrix and follow each row operation.</p>
+    <p>Math cards follow <a href="https://www.henrikbachmann.com/uploads/7/7/6/3/77634444/linearalgebra_v24.pdf">Linear Algebra I &amp; II, version 24</a>, by Henrik Bachmann, Tue Tai Nguyen and Vic Austen. Tap a numbered reference to open the notes.</p>
     <p>Each full ride follows the <a href="https://en.nagoya-u.ac.jp/campus/maps/access/">route to Higashiyama Campus</a>. Tutorial 2 had no vocabulary page. Chapters 11–13 have a separate preview.</p>
     <p>Choose A–D or 1–4 to answer, then Enter to continue. Correct answers earn 10 XP, or 5 with a hint. A streak counts consecutive correct answers. The speaker beside a word uses your browser’s Japanese voice when available.</p>
     <p>The campus illustration is adapted from <a href="https://commons.wikimedia.org/wiki/File:Toyota_Auditorium_of_Nagoya_University.jpg">Wiiii’s photograph of Toyoda Auditorium</a> and shared under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. The artwork was created with AI.</p>
@@ -337,10 +368,19 @@ function about() {
 }
 
 function render(focus=false) {
-  page = ['bank','progress'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'practice';
+  if (page === 'rref') stopReduction();
+  page = Object.hasOwn(tabs,location.hash.slice(1)) ? location.hash.slice(1) : 'practice';
   header();
   main.className = page;
-  main.innerHTML = ({bank,progress,practice})[page]();
+  if (page === 'rref') mountReduction(main);
+  else main.innerHTML = page === 'kanji' ? studyCard(bookmark,trace) : ({bank,progress,practice})[page]();
+  if (page === 'kanji') $('#hide-readings').onchange = e => {
+    study.hide = e.target.checked;
+    study.revealed = false;
+    persist();
+    render();
+    $('#hide-readings').focus({preventScroll:true});
+  };
   if (page === 'bank') {
     $('#find').value = search;
     $('#find').oninput = e => { search = e.target.value; updateBank(); };
@@ -366,7 +406,7 @@ function answer(index) {
   if (!q || q.result) return;
   const c = card(), isNew = !stats.words[q.jp]?.right;
   score(q,index === null ? null : q.choices[index],stats);
-  if (isNew && q.result.correct && stamps[c.t] && stampCount(c.t) === 3) {
+  if (isNew && !c.everydayKanji && q.result.correct && stamps[c.t] && stampCount(c.t) === 3) {
     q.stamp = true;
   }
   persist();
@@ -402,8 +442,25 @@ function toggleSaved(button,c) {
 document.addEventListener('click',e => {
   const button = e.target.closest('button[data-do]');
   if (!button || button.disabled) return;
-  const selected = () => modal.open ? detailWord : card();
+  const selected = () => modal.open ? detailWord : page==='kanji' ? studying() : card();
   switch (button.dataset.do) {
+    case 'load-example':
+      if (modal.open) modal.close();
+      loadExample(Number(button.dataset.example));
+      location.hash = 'rref';
+      break;
+    case 'read-quiz': start(study.deck,'reading'); break;
+    case 'kanji-list': detailWord = null; openModal(characterPicker(closeButton)); break;
+    case 'pick-kanji':
+      study.deck = button.dataset.deck;
+      study.index = +button.dataset.index;
+      modal.close();
+      browse(0);
+      break;
+    case 'reveal': study.revealed = true; render(true); break;
+    case 'prev-kanji': browse(-1); break;
+    case 'next-kanji': browse(1); break;
+    case 'say-word': speak(lookupUse(button)); break;
     case 'choose': choose(); break;
     case 'mode': choose(true); break;
     case 'close': modal.close(); break;
@@ -434,7 +491,17 @@ document.addEventListener('click',e => {
     case 'credits': about(); break;
   }
 });
+function browse(delta) {
+  moveStudy(delta);
+  persist();
+  render(true);
+}
+
 document.addEventListener('keydown',e => {
+  if (page==='kanji' && !modal.open && !e.altKey && !e.ctrlKey && !e.metaKey) {
+    if (e.key==='ArrowRight') browse(1);
+    if (e.key==='ArrowLeft') browse(-1);
+  }
   if (page!=='practice' || !current() || modal.open || e.altKey || e.metaKey || e.ctrlKey || e.repeat) return;
   const k = e.key.toUpperCase();
   if (current().result) {
@@ -458,6 +525,8 @@ modal.addEventListener('close', () => {
     $('#bank-set').innerHTML = setOptions(bankDeck,true);
     updateBank();
     main.querySelector(`[data-word="${detailWord.jp}"]`)?.focus({preventScroll:true});
+  } else if (page==='kanji') {
+    main.querySelector('[data-do="save"]').outerHTML = bookmark(studying());
   } else if (page==='practice' && current()) {
     main.querySelector('[data-do="save"]').outerHTML = bookmark(card());
   }

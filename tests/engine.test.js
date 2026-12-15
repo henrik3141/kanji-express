@@ -15,7 +15,7 @@ const lessons = {
   8: '線形独立 線形従属',
   9: '基底 標準基底 次元'
 };
-const solution = q => answerText(byWord.get(q.jp), q.type);
+const solution = q => answerText(byWord.get(q.jp), q.type, q.use);
 const japanese = items => items.map(item => item.jp);
 
 test('each word has a unique key, a reading, a source and a study note', () => {
@@ -39,7 +39,7 @@ test('all eight handouts retain their key terms and previews stay separate', () 
     const group = pool('t' + t, stats);
     for (const jp of terms.split(' ')) assert.ok(group.some(c => c.jp === jp && c.math), jp);
   }
-  assert.deepEqual(pool('all', stats), cards.filter(c => c.t in lessons));
+  assert.deepEqual(pool('all', stats), cards.filter(c => c.t in lessons && !c.everydayKanji));
   assert.deepEqual(new Set(pool('preview', stats).map(c => c.t)), new Set([11, 12, 13]));
   assert.ok(pool('math', stats).every(c => c.math && c.t in lessons));
 });
@@ -54,7 +54,7 @@ test('every supported prompt has four distinct choices and exactly one answer', 
       assert.equal(new Set(choices).size, 4, label);
       assert.ok(choices.includes(c[key]), label);
       assert.equal(answerText(c, type), c[key], label);
-      if (type === 'reading') assert.ok(c.jp.length > 1 && /\p{Script=Han}/u.test(c.jp), label);
+      if (type === 'reading') assert.ok(/\p{Script=Han}/u.test(c.jp), label);
       if (type === 'context') assert.ok(c.sentence && c.english, label);
     }
   }
@@ -106,8 +106,8 @@ test('all deck and mode combinations respect eligibility, including small and em
     }
   }
   stats.saved = ['行', '線形代数学'];
-  assert.deepEqual(japanese(newRound('saved', 'reading', stats).questions), ['線形代数学']);
-  assert.equal(newRound('kanji', 'reading', stats).questions.length, 0);
+  assert.deepEqual(new Set(japanese(newRound('saved', 'reading', stats).questions)), new Set(stats.saved));
+  assert.equal(newRound('kanji', 'reading', stats).questions.length, 10);
 });
 
 test('practice prioritizes unresolved mistakes, then unseen words, then familiar words', () => {

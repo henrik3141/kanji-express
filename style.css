@@ -34,7 +34,6 @@ nav a[aria-current] {color:var(--green);background:var(--mint)}
 .account a {gap:5px}
 .divider {height:24px;width:1px;background:var(--line);margin:0 -6px 0 2px}
 .circle {width:40px;height:40px;border-radius:50%;display:inline-grid;place-items:center;flex-shrink:0;color:#526b79;vertical-align:middle}
-.account button {margin-right:-5px}
 main {width:min(656px,100% - 44px);margin:0 auto;display:flex;flex-direction:column;min-height:calc(100svh - var(--height));padding:clamp(25px,5.6svh,90px) 0}
 article {background:var(--paper);border-radius:var(--round);box-shadow:0 16px 45px #193d5a26,0 4px 9px #264b5621;overflow:hidden;width:100%}
 .ticket {margin:auto;container-type:inline-size}
